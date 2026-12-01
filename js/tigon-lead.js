@@ -14,6 +14,9 @@
   var SUCCESS_TEXT = "Thank you! We received your message and will contact you shortly.";
   var ERROR_TEXT = "Sorry, something went wrong. Please try again or call us at " + PHONE_TEXT + ".";
   var RATE_TEXT = "Too many tries. Please wait a minute and try again.";
+  var LINK_TEXT = "No links allowed. Please submit again with no link.";
+  // Web addresses in comments: http(s)://, www., HTML/BBCode links, or a bare domain like example.com.
+  var LINK_RE = /(https?:\/\/|ftp:\/\/|www\.|<\s*a\s|\[\s*url|\b[a-z0-9-]+\.(com|net|org|info|biz|io|co|us|uk|ca|de|ru|cn|xyz|top|site|online|shop|store|live|link|click|me|ly|gl|app|dev|ai|tk|ml|ga|cf|gq|pw|cc|tv|ws|su|in|br|au|fr|nl|pl|it|es|eu|club|vip|win|bid|loan|work|today|space|website|tech|pro|mobi|name|ru\.com)\b)/i;
   var MAX_FILE_MB = 10;
   var IMAGE_EXT = /\.(jpe?g|png|gif|webp|heic|heif)$/i;
   var IMAGE_TYPE = /^image\/(jpeg|png|gif|webp|heic|heif)$/i;
@@ -73,6 +76,7 @@
     }
     return '<div class="tgn-field' + (opts.half ? " tgn-half" : "") + '">' +
       '<label for="' + id + '-' + name + '">' + label + star + "</label>" + input +
+      (opts.hint ? '<span class="tgn-hint">' + opts.hint + "</span>" : "") +
       '<span class="tgn-error" aria-live="polite"></span></div>';
   }
 
@@ -86,17 +90,17 @@
       field(id, "last_name", "Last name", { half: true, required: true, attrs: ' autocomplete="family-name"' }) +
       field(id, "email", "Email", { type: "email", half: true, required: true, attrs: ' autocomplete="email"' }) +
       field(id, "phone1", "Phone", { type: "tel", half: true, required: true, attrs: ' autocomplete="tel"' }) +
-      field(id, "phone2", "Alternate phone", { type: "tel", half: true }) +
+      field(id, "phone2", "Phone 2", { type: "tel", half: true }) +
       field(id, "zip_code", "ZIP code", { half: true, attrs: ' inputmode="numeric" autocomplete="postal-code"' }) +
       field(id, "address", "Address", { attrs: ' autocomplete="street-address"' }) +
       field(id, "brand", "Brand", { half: true, attrs: ' placeholder="e.g. TIGON"' }) +
-      field(id, "model", "Model you are interested in", { half: true }) +
-      field(id, "vin_number", "VIN (optional)", { half: true }) +
-      field(id, "sku_number", "Stock # / SKU (optional)", { half: true }) +
-      field(id, "comments", "Message", { type: "textarea", attrs: ' placeholder="How can we help?"' }) +
-      field(id, "image_1", "Photo 1 (optional)", { type: "file", attrs: img }) +
-      field(id, "image_2", "Photo 2 (optional)", { type: "file", attrs: img }) +
-      field(id, "image_3", "Photo 3 (optional)", { type: "file", attrs: img }) +
+      field(id, "model", "Model", { half: true, attrs: ' placeholder="e.g. Mach 6"' }) +
+      field(id, "vin_number", "VIN", { half: true }) +
+      field(id, "sku_number", "SKU", { half: true }) +
+      field(id, "comments", "Comments", { type: "textarea", hint: "No links allowed.", attrs: ' placeholder="How can we help?"' }) +
+      field(id, "image_1", "Image 1", { type: "file", attrs: img }) +
+      field(id, "image_2", "Image 2", { type: "file", attrs: img }) +
+      field(id, "image_3", "Image 3", { type: "file", attrs: img }) +
       "</div>" +
       '<p class="tgn-note">Photos: up to 10 MB each (jpg, png, gif, webp or heic).</p>' +
       '<div class="tgn-hp" aria-hidden="true"><label for="' + id + '-hp">Leave this field empty</label>' +
@@ -204,6 +208,8 @@
       var z = zip.value.trim();
       check(zip, z && !/^\d{5}(-?\d{4})?$/.test(z) ? "Please enter a 5-digit ZIP code." : "");
     }
+    var comments = form.elements.comments;
+    if (comments) check(comments, LINK_RE.test(comments.value) ? LINK_TEXT : "");
     var files = form.querySelectorAll('input[type="file"]');
     for (var i = 0; i < files.length; i++) {
       var f = files[i].files && files[i].files[0];
@@ -241,13 +247,25 @@
     var t = tracking();
     Object.keys(t).forEach(function (k) { fd.set(k, t[k]); });
     fd.set("form_name", FORM_NAME);
-    if (!fd.has(HONEYPOT)) fd.set(HONEYPOT, "");
+    fd.set(HONEYPOT, ""); // spam trap is always sent empty
+    // Captured by the server — never sent from the browser.
+    fd.delete("user_ip");
+    fd.delete("user_agent");
     return fd;
   }
 
   function send(form) {
     if (form.dataset.tgnSending) return;
-    if (!validate(form)) { show(form, "Please fix the highlighted fields.", false); return; }
+    // Spam trap: a real visitor never fills the hidden "website" field. If a bot did,
+    // pretend it worked and send nothing.
+    var trap = form.elements[HONEYPOT];
+    if (trap && trap.value) { form.reset(); show(form, SUCCESS_TEXT, true); return; }
+    if (!validate(form)) {
+      var c = form.elements.comments;
+      var linkOnly = c && c.getAttribute("aria-invalid") && !form.querySelector('[aria-invalid]:not([name="comments"])');
+      show(form, linkOnly ? LINK_TEXT : "Please fix the highlighted fields.", false);
+      return;
+    }
     var button = form.querySelector('button[type="submit"], input[type="submit"]');
     var label = button ? (button.tagName === "INPUT" ? button.value : button.textContent) : "";
     var fd = buildData(form);
