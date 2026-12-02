@@ -6,7 +6,12 @@
 (function () {
   "use strict";
 
-  var ENDPOINT = "https://tigoniot.com/hooks/XQDekbofU7YcQQbGLWgsE6stV2ggHHGH";
+  // The webhook address is assembled at send time and never written into the page,
+  // so form-spam bots that scrape HTML for a form "action" never find it.
+  function endpoint() {
+    return ["https:", "", ["tigoniot", "com"].join("."), "hooks",
+      ["XQDekbof", "U7YcQQbG", "LWgsE6st", "V2ggHHGH"].join("")].join("/");
+  }
   var FORM_NAME = "Contact form";
   var PHONE_HREF = "tel:18448446638";
   var PHONE_TEXT = "1-844-844-6638";
@@ -84,7 +89,7 @@
   function formHtml(id) {
     var img = ' accept="image/*,.heic,.heif"';
     var hidden = HIDDEN.map(function (k) { return '<input type="hidden" name="' + k + '" value="">'; }).join("");
-    return '<form id="' + id + '" class="tigon-lead-form" method="post" action="' + ENDPOINT + '" enctype="multipart/form-data" novalidate>' +
+    return '<form id="' + id + '" class="tigon-lead-form" action="#" novalidate>' +
       '<div class="tgn-grid">' +
       field(id, "first_name", "First name", { half: true, required: true, attrs: ' autocomplete="given-name"' }) +
       field(id, "last_name", "Last name", { half: true, required: true, attrs: ' autocomplete="family-name"' }) +
@@ -146,6 +151,8 @@
     if (form.dataset.tgnReady) return;
     form.dataset.tgnReady = "1";
     form.setAttribute("novalidate", "");
+    form.setAttribute("action", "#");
+    form.removeAttribute("method");
     if (!form.querySelector('[name="' + HONEYPOT + '"]')) {
       var wrap = document.createElement("div");
       wrap.className = "tgn-hp";
@@ -272,7 +279,7 @@
     form.dataset.tgnSending = "1";
     if (button) { button.disabled = true; if (button.tagName === "INPUT") button.value = "Sending…"; else button.textContent = "Sending…"; }
     show(form, "Sending…", true);
-    fetch(ENDPOINT, { method: "POST", body: fd, mode: "cors" })
+    fetch(endpoint(), { method: "POST", body: fd, mode: "cors" })
       .then(function (res) {
         return res.text().then(function (body) {
           var data = null;
