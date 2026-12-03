@@ -776,6 +776,11 @@ def generate_html_files():
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>LSV Dealer – Certified Low Speed Vehicle Dealers Nationwide</title>
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="manifest" href="/site.webmanifest">
+        <meta name="theme-color" content="#2E7D32">
         <meta name="description" content="Find street-legal golf carts and low speed vehicles (LSVs) from authorized dealers near you. Shop electric carts &amp; NEVs nationwide — browse dealers and call today.">
         <link rel="canonical" href="https://lsvdealer.com/">
         <link rel="stylesheet" href="css/styles.css">
@@ -905,6 +910,11 @@ def generate_html_files():
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>{dealer_title(dealer)}</title>
+            <link rel="icon" href="/favicon.ico" sizes="32x32">
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+            <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+            <link rel="manifest" href="/site.webmanifest">
+            <meta name="theme-color" content="#2E7D32">
             <link rel="stylesheet" href="css/styles.css">
             {dealer_head_extras(dealer)}
         </head>
