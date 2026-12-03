@@ -47,3 +47,4 @@ To modify dealer information or add new dealers:
 - The webhook URL is **not** in this repository. Store it as the GitHub Actions secret `LEAD_WEBHOOK_URL`
   (Settings > Secrets and variables > Actions). The Pages deploy workflow writes it into `js/tigon-lead.js`
   at deploy time and fails if the secret is missing. Opened locally, the forms show the error message instead of sending.
+  After adding or changing the secret, re-run the "Deploy static content to Pages" workflow (Actions tab) so the site picks it up.
