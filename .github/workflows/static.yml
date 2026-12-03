@@ -31,6 +31,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Insert lead webhook URL from secret
+        env:
+          LEAD_WEBHOOK_URL: ${{ secrets.LEAD_WEBHOOK_URL }}
+        run: |
+          if [ -z "$LEAD_WEBHOOK_URL" ]; then
+            echo "::error::The LEAD_WEBHOOK_URL secret is not set. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          ENC=$(printf '%s' "$LEAD_WEBHOOK_URL" | base64 -w0)
+          echo "::add-mask::$ENC"
+          sed -i "s|__LEAD_WEBHOOK_URL_B64__|$ENC|" js/tigon-lead.js
+          if grep -q "__LEAD_WEBHOOK_URL_B64__" js/tigon-lead.js; then
+            echo "::error::Could not insert the lead webhook URL into js/tigon-lead.js"
+            exit 1
+          fi
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
