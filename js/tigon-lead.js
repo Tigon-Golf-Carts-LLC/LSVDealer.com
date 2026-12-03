@@ -1,16 +1,18 @@
 /* TIGON Webhook Flows — LSV DEALER lead forms ("Contact form").
  * Sends every .tigon-lead-form on the site to this website's own webhook, and adds
  * a "Get a Quote" pop-up form plus a Call Now / Financing bar to every page.
- * Signatures are optional for this webhook, so the browser posts directly
- * (no secret is, or ever should be, in this file). */
+ * Signatures are optional for this webhook, so the browser posts directly.
+ * The webhook URL is NOT stored in this repository: the deploy workflow
+ * (.github/workflows/static.yml) fills in the GitHub secret LEAD_WEBHOOK_URL. */
 (function () {
   "use strict";
 
-  // The webhook address is assembled at send time and never written into the page,
-  // so form-spam bots that scrape HTML for a form "action" never find it.
+  // Filled in at deploy time from the GitHub secret LEAD_WEBHOOK_URL (base64-encoded,
+  // so the address is never in the page or the script as plain text).
+  var ENDPOINT_B64 = "__LEAD_WEBHOOK_URL_B64__";
   function endpoint() {
-    return ["https:", "", ["tigoniot", "com"].join("."), "hooks",
-      ["XQDekbof", "U7YcQQbG", "LWgsE6st", "V2ggHHGH"].join("")].join("/");
+    if (ENDPOINT_B64.indexOf("__") === 0) return "";
+    try { return window.atob(ENDPOINT_B64); } catch (e) { return ""; }
   }
   var FORM_NAME = "Contact form";
   var PHONE_HREF = "tel:18448446638";
@@ -275,11 +277,13 @@
     }
     var button = form.querySelector('button[type="submit"], input[type="submit"]');
     var label = button ? (button.tagName === "INPUT" ? button.value : button.textContent) : "";
+    var url = endpoint();
+    if (!url) { show(form, ERROR_TEXT, false); return; }
     var fd = buildData(form);
     form.dataset.tgnSending = "1";
     if (button) { button.disabled = true; if (button.tagName === "INPUT") button.value = "Sending…"; else button.textContent = "Sending…"; }
     show(form, "Sending…", true);
-    fetch(endpoint(), { method: "POST", body: fd, mode: "cors" })
+    fetch(url, { method: "POST", body: fd, mode: "cors" })
       .then(function (res) {
         return res.text().then(function (body) {
           var data = null;

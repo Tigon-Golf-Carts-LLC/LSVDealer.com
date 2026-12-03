@@ -44,3 +44,6 @@ To modify dealer information or add new dealers:
   button (or an element with `data-tigon-cart`) to pre-fill the cart the visitor asked about.
 - Lead form styles live at the end of `css/styles.css` (`.tgn-*` classes).
 - No signing secret is used. The site is static, so leads are posted straight from the browser.
+- The webhook URL is **not** in this repository. Store it as the GitHub Actions secret `LEAD_WEBHOOK_URL`
+  (Settings > Secrets and variables > Actions). The Pages deploy workflow writes it into `js/tigon-lead.js`
+  at deploy time and fails if the secret is missing. Opened locally, the forms show the error message instead of sending.
