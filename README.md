@@ -48,3 +48,4 @@ To modify dealer information or add new dealers:
   (Settings > Secrets and variables > Actions). The Pages deploy workflow writes it into `js/tigon-lead.js`
   at deploy time and fails if the secret is missing. Opened locally, the forms show the error message instead of sending.
   After adding or changing the secret, re-run the "Deploy static content to Pages" workflow (Actions tab) so the site picks it up.
+  GitHub Pages needs this repository to be public (or a paid plan), with Settings > Pages > Source set to "GitHub Actions".
