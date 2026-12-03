@@ -468,3 +468,4 @@ body.tgn-has-bar footer { padding-bottom: 5rem; }
     .tgn-dialog { padding: 1.5rem 1rem; }
     .tgn-modal { padding: 0.5rem; }
 }
+.map-credit { font-size: 0.8rem; color: var(--text-muted); margin: 0 0 20px; }

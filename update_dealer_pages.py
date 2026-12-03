@@ -81,15 +81,21 @@ for dealer_file in dealer_files:
             lat = lat.strip()
             lon = lon.strip()
             if lat and lon:
+                # OpenStreetMap embed: open source, no API key needed.
+                la, lo = float(lat), float(lon)
+                d = 0.012
+                bbox = f"{lo - d:.6f},{la - d:.6f},{lo + d:.6f},{la + d:.6f}"
                 map_embed = f'''
-                <iframe 
-                    width="100%" 
-                    height="400" 
-                    frameborder="0" 
-                    style="border:0; margin-bottom: 20px;" 
-                    src="https://www.google.com/maps/embed/v1/place?key=AIzaSyBZjCd5dL1xrLzpHRYK9KLzJ7JVTWhPHiQ&q={lat},{lon}&zoom=14" 
-                    allowfullscreen>
+                <iframe
+                    width="100%"
+                    height="400"
+                    frameborder="0"
+                    style="border:0; margin-bottom: 8px;"
+                    loading="lazy"
+                    title="Dealer location map"
+                    src="https://www.openstreetmap.org/export/embed.html?bbox={bbox}&amp;layer=mapnik&amp;marker={lat},{lon}">
                 </iframe>
+                <p class="map-credit"><a href="https://www.openstreetmap.org/?mlat={lat}&amp;mlon={lon}#map=15/{lat}/{lon}" target="_blank" rel="noopener">View larger map</a> &middot; Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
                 '''
         except:
             map_embed = ""
