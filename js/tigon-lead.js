@@ -1,9 +1,11 @@
 /* TIGON Webhook Flows — LSV DEALER lead forms ("Contact form").
  * Sends every .tigon-lead-form on the site to this website's own webhook, and adds
  * a "Get a Quote" pop-up form plus a Call Now / Financing bar to every page.
- * Signatures are optional for this webhook, so the browser posts directly.
- * The webhook URL is NOT stored in this repository: the deploy workflow
- * (.github/workflows/static.yml) fills in the GitHub secret LEAD_WEBHOOK_URL. */
+ * Leads go to the address in the GitHub secret LEAD_WEBHOOK_URL, filled in at deploy time by
+ * .github/workflows/static.yml. With the spam-proof setup that is the Cloudflare Worker in
+ * worker/lead-worker.js, which checks Turnstile, signs the lead and forwards it to TIGON IOT.
+ * The Turnstile site key (public) comes from the GitHub variable TURNSTILE_SITE_KEY; while it
+ * is not set, no human check is shown. */
 (function () {
   "use strict";
 
@@ -14,6 +16,9 @@
     if (ENDPOINT_B64.indexOf("__") === 0) return "";
     try { return window.atob(ENDPOINT_B64); } catch (e) { return ""; }
   }
+  var TURNSTILE_SITE_KEY = "__TURNSTILE_SITE_KEY__";
+  var TURNSTILE_ON = TURNSTILE_SITE_KEY.indexOf("__") !== 0;
+  var TURNSTILE_TEXT = "Please complete the security check above the button.";
   var FORM_NAME = "Contact form";
   var PHONE_HREF = "tel:18448446638";
   var PHONE_TEXT = "1-844-844-6638";
@@ -171,6 +176,48 @@
     var pageCart = cartFrom(document.querySelector("[data-tigon-cart]"));
     if (pageCart) applyCart(form, pageCart);
     fillHidden(form);
+    addHumanCheck(form);
+  }
+
+  // ---- Human check (Cloudflare Turnstile) -------------------------------------
+
+  var tsLoading = false, tsQueue = [];
+
+  function renderHumanCheck(form) {
+    var box = form.querySelector(".tgn-turnstile");
+    if (!box || box.dataset.widgetId) return;
+    box.dataset.widgetId = window.turnstile.render(box, { sitekey: TURNSTILE_SITE_KEY, action: "lead" });
+  }
+
+  function addHumanCheck(form) {
+    if (!TURNSTILE_ON || form.querySelector(".tgn-turnstile")) return;
+    var box = document.createElement("div");
+    box.className = "tgn-turnstile";
+    var button = form.querySelector('button[type="submit"], input[type="submit"]');
+    if (button) button.parentNode.insertBefore(box, button); else form.appendChild(box);
+    if (window.turnstile) { renderHumanCheck(form); return; }
+    tsQueue.push(form);
+    if (tsLoading) return;
+    tsLoading = true;
+    window.tgnTurnstileReady = function () {
+      tsQueue.forEach(renderHumanCheck);
+      tsQueue = [];
+    };
+    var sc = document.createElement("script");
+    sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=tgnTurnstileReady";
+    sc.async = true; sc.defer = true;
+    document.head.appendChild(sc);
+  }
+
+  function humanToken(form) {
+    var el = form.querySelector('[name="cf-turnstile-response"]');
+    return el ? el.value : "";
+  }
+
+  // Each token works once, so get a fresh one after every send.
+  function resetHumanCheck(form) {
+    var box = form.querySelector(".tgn-turnstile");
+    if (box && box.dataset.widgetId && window.turnstile) window.turnstile.reset(box.dataset.widgetId);
   }
 
   function fillHidden(form) {
@@ -279,6 +326,7 @@
     var label = button ? (button.tagName === "INPUT" ? button.value : button.textContent) : "";
     var url = endpoint();
     if (!url) { show(form, ERROR_TEXT, false); return; }
+    if (TURNSTILE_ON && !humanToken(form)) { show(form, TURNSTILE_TEXT, false); return; }
     var fd = buildData(form);
     form.dataset.tgnSending = "1";
     if (button) { button.disabled = true; if (button.tagName === "INPUT") button.value = "Sending…"; else button.textContent = "Sending…"; }
@@ -304,6 +352,7 @@
         show(form, text && text !== "Failed to fetch" && text !== "Load failed" ? text : ERROR_TEXT, false);
       })
       .then(function () {
+        resetHumanCheck(form);
         delete form.dataset.tgnSending;
         if (button) { button.disabled = false; if (button.tagName === "INPUT") button.value = label; else button.textContent = label; }
       });

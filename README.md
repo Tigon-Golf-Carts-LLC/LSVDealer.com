@@ -43,6 +43,8 @@ To modify dealer information or add new dealers:
 - Any element with `data-tigon-open` opens the pop-up form. Add `data-brand`, `data-model`, `data-vin` and `data-sku` to the
   button (or an element with `data-tigon-cart`) to pre-fill the cart the visitor asked about.
 - Lead form styles live at the end of `css/styles.css` (`.tgn-*` classes).
+- **Spam protection:** leads can go through the Cloudflare Worker in `worker/` (Turnstile human check, link and
+  spam-trap checks, signed with the TIGON webhook secret). Setup steps: `worker/README.md`.
 - No signing secret is used. The site is static, so leads are posted straight from the browser.
 - The webhook URL is **not** in this repository. Store it as the GitHub Actions secret `LEAD_WEBHOOK_URL`
   (Settings > Secrets and variables > Actions). The Pages deploy workflow writes it into `js/tigon-lead.js`

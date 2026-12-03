@@ -46,6 +46,15 @@ jobs:
             echo "::error::Could not insert the lead webhook URL into js/tigon-lead.js"
             exit 1
           fi
+      - name: Insert Turnstile site key (optional)
+        env:
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        run: |
+          if [ -n "$TURNSTILE_SITE_KEY" ]; then
+            sed -i "s|__TURNSTILE_SITE_KEY__|$TURNSTILE_SITE_KEY|" js/tigon-lead.js
+          else
+            echo "TURNSTILE_SITE_KEY variable not set: forms are sent without the human check."
+          fi
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
